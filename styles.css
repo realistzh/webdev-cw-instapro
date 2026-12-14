@@ -176,7 +176,7 @@
   text-align: center;
 }
 
-.file-upload-image-conrainer {
+.file-upload-image-container {
   display: flex;
   align-items: center;
 }
@@ -195,4 +195,95 @@
   box-sizing: border-box;
   width: 100%;
   text-align: center;
+}
+
+/* Адаптивность: лента по центру, фото подстраивается под экран */
+.page-container {
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.post-image-container {
+  position: relative;
+  height: auto;
+  aspect-ratio: 1;
+  max-height: 600px;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.post-image {
+  max-width: none;
+}
+
+.post-text,
+.post-likes-text,
+.user-name {
+  overflow-wrap: anywhere;
+}
+
+.textarea {
+  resize: vertical;
+  font-family: inherit;
+}
+
+.char-counter {
+  margin: 0;
+  text-align: right;
+  color: #8a8a8a;
+  font-size: 12px;
+}
+
+.back-button {
+  margin-bottom: 12px;
+}
+
+.posts-user-header__user-name,
+.posts-user-header__count {
+  margin: 0;
+}
+
+.posts-user-header__count,
+.empty-state {
+  color: #8a8a8a;
+}
+
+.empty-state {
+  text-align: center;
+  margin-top: 60px;
+}
+
+.to-top-button {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+}
+
+/* Анимации */
+.like-button img {
+  transition: transform 0.2s;
+}
+
+.like-button:hover img {
+  transform: scale(1.2);
+}
+
+.post-likes.-loading {
+  opacity: 0.5;
+}
+
+.big-heart {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  font-size: 100px;
+  color: #fff;
+  pointer-events: none;
+  animation: heart-pop 0.8s ease forwards;
+}
+
+@keyframes heart-pop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
+  40% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
 }
