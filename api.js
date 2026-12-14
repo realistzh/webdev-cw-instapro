@@ -1,26 +1,57 @@
 // Замени на свой, чтобы получить независимый от других набор данных.
 // "боевая" версия инстапро лежит в ключе prod
-const personalKey = "prod";
+const personalKey = "zelimhan-khazhmuradov";
 const baseHost = "https://webdev-hw-api.vercel.app";
 const postsHost = `${baseHost}/api/v1/${personalKey}/instapro`;
 
-export function getPosts({ token }) {
-  return fetch(postsHost, {
-    method: "GET",
-    headers: {
-      Authorization: token,
-    },
-  })
-    .then((response) => {
-      if (response.status === 401) {
-        throw new Error("Нет авторизации");
-      }
+// Общая проверка ответа сервера для запросов, связанных с постами
+function handleResponse(response) {
+  if (response.status === 401) {
+    throw new Error("Нет авторизации");
+  }
+  if (response.status === 400) {
+    throw new Error("Некорректные данные");
+  }
+  if (!response.ok) {
+    throw new Error("Ошибка сервера, попробуйте позже");
+  }
+  return response.json();
+}
 
-      return response.json();
-    })
-    .then((data) => {
-      return data.posts;
-    });
+// Заголовок авторизации добавляем, только если пользователь вошёл
+const authHeaders = (token) => (token ? { Authorization: token } : {});
+
+export function getPosts({ token }) {
+  return fetch(postsHost, { headers: authHeaders(token) })
+    .then(handleResponse)
+    .then((data) => data.posts);
+}
+
+export function getUserPosts({ token, userId }) {
+  return fetch(`${postsHost}/user-posts/${userId}`, {
+    headers: authHeaders(token),
+  })
+    .then(handleResponse)
+    .then((data) => data.posts);
+}
+
+export function addPost({ token, description, imageUrl }) {
+  return fetch(postsHost, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify({ description, imageUrl }),
+  }).then(handleResponse);
+}
+
+// Ставит или снимает лайк, возвращает обновлённый пост
+export function toggleLike({ token, postId, isLiked }) {
+  const action = isLiked ? "dislike" : "like";
+  return fetch(`${postsHost}/${postId}/${action}`, {
+    method: "POST",
+    headers: authHeaders(token),
+  })
+    .then(handleResponse)
+    .then((data) => data.post);
 }
 
 export function registerUser({ login, password, name, imageUrl }) {
