@@ -1,4 +1,4 @@
-import { getPosts } from "./api.js";
+import { addPost, getPosts, getUserPosts } from "./api.js";
 import { renderAddPostPageComponent } from "./components/add-post-page-component.js";
 import { renderAuthPageComponent } from "./components/auth-page-component.js";
 import {
@@ -20,7 +20,11 @@ export let user = getUserFromLocalStorage();
 export let page = null;
 export let posts = [];
 
-const getToken = () => {
+// Номер последнего перехода: нужен, чтобы опоздавший ответ сервера
+// не перерисовал страницу, с которой пользователь уже ушёл
+let navigationId = 0;
+
+export const getToken = () => {
   const token = user ? `Bearer ${user.token}` : undefined;
   return token;
 };
@@ -44,34 +48,44 @@ export const goToPage = (newPage, data) => {
       LOADING_PAGE,
     ].includes(newPage)
   ) {
+    const currentId = ++navigationId;
+
     if (newPage === ADD_POSTS_PAGE) {
       /* Если пользователь не авторизован, то отправляем его на страницу авторизации перед добавлением поста */
       page = user ? ADD_POSTS_PAGE : AUTH_PAGE;
       return renderApp();
     }
 
-    if (newPage === POSTS_PAGE) {
+    if (newPage === POSTS_PAGE || newPage === USER_POSTS_PAGE) {
       page = LOADING_PAGE;
       renderApp();
 
-      return getPosts({ token: getToken() })
+      const request =
+        newPage === POSTS_PAGE
+          ? getPosts({ token: getToken() })
+          : getUserPosts({ token: getToken(), userId: data.userId });
+
+      return request
         .then((newPosts) => {
-          page = POSTS_PAGE;
+          if (currentId !== navigationId) return;
+          page = newPage;
           posts = newPosts;
           renderApp();
+          window.scrollTo(0, 0);
         })
         .catch((error) => {
+          if (currentId !== navigationId) return;
           console.error(error);
-          goToPage(POSTS_PAGE);
+          // Токен устарел: выходим из аккаунта
+          if (error.message === "Нет авторизации" && user) {
+            return logout();
+          }
+          // Не повторяем запрос по кругу, а показываем ошибку
+          page = newPage;
+          posts = [];
+          renderApp();
+          alert("Не удалось загрузить посты. Проверьте интернет и обновите страницу.");
         });
-    }
-
-    if (newPage === USER_POSTS_PAGE) {
-      // @@TODO: реализовать получение постов юзера из API
-      console.log("Открываю страницу пользователя: ", data.userId);
-      page = USER_POSTS_PAGE;
-      posts = [];
-      return renderApp();
     }
 
     page = newPage;
@@ -110,23 +124,18 @@ const renderApp = () => {
     return renderAddPostPageComponent({
       appEl,
       onAddPostClick({ description, imageUrl }) {
-        // @TODO: реализовать добавление поста в API
-        console.log("Добавляю пост...", { description, imageUrl });
-        goToPage(POSTS_PAGE);
+        return addPost({ token: getToken(), description, imageUrl }).then(() =>
+          goToPage(POSTS_PAGE),
+        );
       },
     });
   }
 
-  if (page === POSTS_PAGE) {
+  if (page === POSTS_PAGE || page === USER_POSTS_PAGE) {
     return renderPostsPageComponent({
       appEl,
+      isUserPage: page === USER_POSTS_PAGE,
     });
-  }
-
-  if (page === USER_POSTS_PAGE) {
-    // @TODO: реализовать страницу с фотографиями отдельного пользвателя
-    appEl.innerHTML = "Здесь будет страница фотографий пользователя";
-    return;
   }
 };
 
